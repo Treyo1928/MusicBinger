@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MusicBinger</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- Setup -->
+    <div id="view-setup" class="view active">
+        <div class="setup-container">
+            <h1>Music<span class="accent">Binger</span></h1>
+            <p class="subtitle">Paste a YouTube playlist. Watch 5 songs at once. Lose your mind.</p>
+            <form id="playlist-form">
+                <input type="text" id="playlist-url"
+                    placeholder="https://youtube.com/playlist?list=..." required>
+                <button type="submit">Let&rsquo;s Go</button>
+            </form>
+            <p id="setup-error" class="error-msg" hidden></p>
+        </div>
+    </div>
+
+    <!-- Loading: playlist fetch -->
+    <div id="view-loading-playlist" class="view">
+        <div class="loading-container">
+            <div class="spinner"></div>
+            <p id="loading-playlist-text">Fetching playlist&hellip;</p>
+        </div>
+    </div>
+
+    <!-- Set selection -->
+    <div id="view-sets" class="view">
+        <div class="sets-header">
+            <button class="ghost-btn" onclick="showView('view-setup')">&#8592; Back</button>
+            <div>
+                <h2>Pick a Set</h2>
+                <p id="sets-subtitle" class="muted"></p>
+            </div>
+        </div>
+        <div id="sets-grid" class="sets-grid"></div>
+    </div>
+
+    <!-- Loading: video processing -->
+    <div id="view-loading-videos" class="view">
+        <div class="loading-container">
+            <h2>Preparing your chaos&hellip;</h2>
+            <p class="muted">Downloading &amp; speed-adjusting each video</p>
+            <div id="video-loading-bars" class="video-loading-bars"></div>
+            <p id="loading-videos-error" class="error-msg" hidden></p>
+        </div>
+    </div>
+
+    <!-- Player -->
+    <div id="view-player" class="view">
+        <div class="player-header">
+            <button class="ghost-btn" id="player-back-btn">&#8592; Back</button>
+            <div class="controls">
+                <button id="btn-play" onclick="playAll()">&#9654; Play All</button>
+                <button id="btn-pause" onclick="pauseAll()" style="display:none">&#9646;&#9646; Pause</button>
+                <button onclick="restartAll()">&#8635; Restart</button>
+            </div>
+        </div>
+        <div id="video-grid" class="video-grid"></div>
+        <div class="scrub-bar-container">
+            <span id="time-current" class="timecode">0:00</span>
+            <input type="range" id="scrub-bar" min="0" max="1000" value="0" step="1">
+            <span id="time-duration" class="timecode">0:00</span>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
