@@ -2,10 +2,12 @@
 
 // ── State ─────────────────────────────────────────────────────────────────────
 
-let players = [];       // array of HTMLVideoElement
+let players = [];
 let isScrubbing = false;
 let currentGroups = [];
 let currentGroup = null;
+let videoCount = 5;
+let baseIndex = 0;
 
 // ── Utilities ─────────────────────────────────────────────────────────────────
 
@@ -30,23 +32,19 @@ function esc(str) {
 // ── Init ──────────────────────────────────────────────────────────────────────
 
 document.addEventListener('DOMContentLoaded', () => {
-    // Prune old temp files silently on every page load
     fetch('cgi-bin/prune.py').catch(() => {});
 
     document.getElementById('playlist-form').addEventListener('submit', onSubmitPlaylist);
 
-    // Scrub bar interaction
     const bar = document.getElementById('scrub-bar');
     bar.addEventListener('pointerdown', () => { isScrubbing = true; });
     bar.addEventListener('pointerup', () => {
         isScrubbing = false;
-        if (players.length && players[0].duration) {
-            const t = (bar.value / 1000) * players[0].duration;
-            players.forEach(v => { v.currentTime = t; });
-        }
+        if (!players.length) return;
+        const fraction = bar.value / 1000;
+        players.forEach(v => { if (v.duration) v.currentTime = fraction * v.duration; });
     });
 
-    // Back button from player goes to set list
     document.getElementById('player-back-btn').addEventListener('click', () => {
         pauseAll();
         showView('view-sets');
@@ -61,6 +59,8 @@ async function onSubmitPlaylist(e) {
     const errEl = document.getElementById('setup-error');
     errEl.hidden = true;
 
+    videoCount = Math.max(2, Math.min(8, parseInt(document.getElementById('video-count').value, 10) || 5));
+
     showView('view-loading-playlist');
 
     try {
@@ -68,13 +68,13 @@ async function onSubmitPlaylist(e) {
         const data = await res.json();
 
         if (data.error) throw new Error(data.error);
-        if (!Array.isArray(data) || data.length < 5) {
-            throw new Error(`Playlist needs at least 5 videos (found ${Array.isArray(data) ? data.length : 0})`);
+        if (!Array.isArray(data) || data.length < videoCount) {
+            throw new Error(`Playlist needs at least ${videoCount} videos (found ${Array.isArray(data) ? data.length : 0})`);
         }
 
-        currentGroups = groupBySimilarLength(data);
+        currentGroups = groupBySimilarLength(data, videoCount);
         if (currentGroups.length === 0) {
-            throw new Error('Not enough videos with duration info to form a set of 5');
+            throw new Error('Not enough videos with duration info to form a set');
         }
 
         renderSets(currentGroups);
@@ -88,12 +88,12 @@ async function onSubmitPlaylist(e) {
 
 // ── Grouping ──────────────────────────────────────────────────────────────────
 
-function groupBySimilarLength(videos) {
+function groupBySimilarLength(videos, count) {
     const withDur = videos.filter(v => v.duration > 0);
     withDur.sort((a, b) => a.duration - b.duration);
     const groups = [];
-    for (let i = 0; i + 5 <= withDur.length; i += 5) {
-        groups.push(withDur.slice(i, i + 5));
+    for (let i = 0; i + count <= withDur.length; i += count) {
+        groups.push(withDur.slice(i, i + count));
     }
     return groups;
 }
@@ -103,8 +103,9 @@ function groupBySimilarLength(videos) {
 function renderSets(groups) {
     const grid = document.getElementById('sets-grid');
     grid.innerHTML = '';
+    const n = groups[0].length;
     document.getElementById('sets-subtitle').textContent =
-        `${groups.length} set${groups.length !== 1 ? 's' : ''} of 5`;
+        `${groups.length} set${groups.length !== 1 ? 's' : ''} of ${n}`;
 
     groups.forEach((group, i) => {
         const minDur = Math.min(...group.map(v => v.duration));
@@ -135,6 +136,7 @@ function renderSets(groups) {
 
 async function launchSet(group) {
     currentGroup = group;
+    baseIndex = 0;
     showView('view-loading-videos');
 
     const barsEl = document.getElementById('video-loading-bars');
@@ -142,7 +144,6 @@ async function launchSet(group) {
     const errEl = document.getElementById('loading-videos-error');
     errEl.hidden = true;
 
-    // Build loading bar rows
     const barFills = group.map((v, i) => {
         const item = document.createElement('div');
         item.className = 'video-loading-item';
@@ -154,24 +155,19 @@ async function launchSet(group) {
         return document.getElementById(`bar-${i}`);
     });
 
-    // All videos slow down to match the shortest one
-    const minDur = Math.min(...group.map(v => v.duration));
-    const speeds = group.map(v => v.duration / minDur);
-
     let urls;
     try {
         urls = await Promise.all(group.map(async (v, i) => {
-            const qs = new URLSearchParams({ id: v.id, speed: speeds[i].toFixed(6) });
+            const qs = new URLSearchParams({ id: v.id });
             const res = await fetch('cgi-bin/video.py?' + qs);
             const data = await res.json();
-            if (data.error) throw new Error(`Video "${v.title}": ${data.error}`);
+            if (data.error) throw new Error(`"${v.title}": ${data.error}`);
             barFills[i].classList.add('done');
             return data.url;
         }));
     } catch (err) {
         errEl.textContent = err.message;
         errEl.hidden = false;
-        // Let user read the error, then go back on click
         errEl.addEventListener('click', () => showView('view-sets'), { once: true });
         return;
     }
@@ -185,11 +181,9 @@ function buildPlayer(group, urls) {
     grid.innerHTML = '';
     players = [];
 
-    // Row 1: first 3, Row 2: last 2 centered (each video takes 1/3 width)
-    const row1 = document.createElement('div');
-    row1.className = 'video-row';
-    const row2 = document.createElement('div');
-    row2.className = 'video-row centered';
+    const n = group.length;
+    const cols = n <= 2 ? n : n <= 4 ? 2 : n <= 6 ? 3 : 4;
+    grid.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
 
     urls.forEach((url, i) => {
         const wrapper = document.createElement('div');
@@ -200,33 +194,70 @@ function buildPlayer(group, urls) {
         vid.preload = 'auto';
         vid.playsInline = true;
 
-        const tag = document.createElement('div');
-        tag.className = 'video-title-tag';
-        tag.textContent = group[i].title;
+        const speedBadge = document.createElement('button');
+        speedBadge.className = 'speed-badge';
+        speedBadge.id = `speed-${i}`;
+        speedBadge.title = 'Click to set as base speed (1×)';
+        speedBadge.addEventListener('click', () => setBase(i));
 
+        const bottomBar = document.createElement('div');
+        bottomBar.className = 'video-bottom-bar';
+
+        const titleEl = document.createElement('div');
+        titleEl.className = 'video-title-tag';
+        titleEl.textContent = group[i].title;
+
+        const volSlider = document.createElement('input');
+        volSlider.type = 'range';
+        volSlider.className = 'volume-slider';
+        volSlider.min = 0;
+        volSlider.max = 1;
+        volSlider.step = 0.05;
+        volSlider.value = 1;
+        volSlider.title = 'Volume';
+        volSlider.addEventListener('input', () => { vid.volume = parseFloat(volSlider.value); });
+
+        bottomBar.appendChild(titleEl);
+        bottomBar.appendChild(volSlider);
         wrapper.appendChild(vid);
-        wrapper.appendChild(tag);
-        (i < 3 ? row1 : row2).appendChild(wrapper);
+        wrapper.appendChild(speedBadge);
+        wrapper.appendChild(bottomBar);
+        grid.appendChild(wrapper);
         players.push(vid);
     });
 
-    grid.appendChild(row1);
-    grid.appendChild(row2);
+    setBase(0);
 
-    // Sync scrub bar to first video
     players[0].addEventListener('timeupdate', updateScrub);
     players[0].addEventListener('loadedmetadata', () => {
         document.getElementById('time-duration').textContent = fmt(players[0].duration);
     });
-
     players[0].addEventListener('ended', () => {
         document.getElementById('btn-play').style.display = '';
         document.getElementById('btn-pause').style.display = 'none';
     });
 }
 
+// ── Speed / base selection ────────────────────────────────────────────────────
+
+function setBase(idx) {
+    baseIndex = idx;
+    const baseDur = currentGroup[idx].duration;
+
+    players.forEach((v, i) => {
+        const speed = currentGroup[i].duration / baseDur;
+        v.playbackRate = speed;
+
+        const badge = document.getElementById(`speed-${i}`);
+        badge.classList.toggle('is-base', i === idx);
+        badge.textContent = i === idx
+            ? `1.00× base`
+            : `${speed.toFixed(2)}×`;
+    });
+}
+
 function updateScrub() {
-    if (isScrubbing || !players[0].duration) return;
+    if (isScrubbing || !players[0] || !players[0].duration) return;
     const pct = players[0].currentTime / players[0].duration;
     document.getElementById('scrub-bar').value = Math.round(pct * 1000);
     document.getElementById('time-current').textContent = fmt(players[0].currentTime);

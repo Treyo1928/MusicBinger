@@ -12,11 +12,17 @@
     <div id="view-setup" class="view active">
         <div class="setup-container">
             <h1>Music<span class="accent">Binger</span></h1>
-            <p class="subtitle">Paste a YouTube playlist. Watch 5 videos at once.</p>
+            <p class="subtitle">Paste a YouTube playlist. Watch multiple songs at once. Lose your mind.</p>
             <form id="playlist-form">
-                <input type="text" id="playlist-url"
-                    placeholder="https://youtube.com/playlist?list=..." required>
-                <button type="submit">Let&rsquo;s Go</button>
+                <div class="url-row">
+                    <input type="text" id="playlist-url"
+                        placeholder="https://youtube.com/playlist?list=..." required>
+                    <button type="submit">Let&rsquo;s Go</button>
+                </div>
+                <div class="count-row">
+                    <label for="video-count">Videos per set</label>
+                    <input type="number" id="video-count" min="2" max="8" value="5">
+                </div>
             </form>
             <p id="setup-error" class="error-msg" hidden></p>
         </div>
@@ -46,7 +52,7 @@
     <div id="view-loading-videos" class="view">
         <div class="loading-container">
             <h2>Preparing your chaos&hellip;</h2>
-            <p class="muted">Downloading &amp; speed-adjusting each video</p>
+            <p class="muted">Downloading each video</p>
             <div id="video-loading-bars" class="video-loading-bars"></div>
             <p id="loading-videos-error" class="error-msg" hidden></p>
         </div>
