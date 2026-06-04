@@ -1,0 +1,13 @@
+services:
+  musicbinger:
+    build: .
+    container_name: musicbinger
+    restart: unless-stopped
+    volumes:
+      - ./videos:/var/www/music-binger/videos
+    networks:
+      - npm_proxy_network
+
+networks:
+  npm_proxy_network:
+    external: true
