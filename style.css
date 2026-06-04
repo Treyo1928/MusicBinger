@@ -567,7 +567,7 @@ button:active { opacity: .75; }
     bottom: 0;
     left: 0;
     right: 0;
-    padding: 1.5rem .5rem .4rem;
+    padding: 1.5rem .5rem .75rem;
     background: linear-gradient(transparent, rgba(0,0,0,.8));
     display: flex;
     flex-direction: column;
