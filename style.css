@@ -83,21 +83,47 @@ h1 {
 
 .count-row label { cursor: pointer; }
 
-#video-count {
-    width: 64px;
-    padding: .35rem .5rem;
-    border-radius: 6px;
+.count-stepper {
+    display: flex;
+    align-items: stretch;
     border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+.stepper-btn {
+    padding: .3rem .6rem;
+    background: var(--surface2);
+    color: var(--muted);
+    border: none;
+    border-radius: 0;
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+    transition: background .12s, color .12s;
+}
+
+.stepper-btn:hover { background: var(--border); color: var(--text); }
+.stepper-btn:active { opacity: .7; }
+
+#video-count {
+    width: 38px;
+    padding: .3rem .2rem;
+    border: none;
+    border-left: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+    border-radius: 0;
     background: var(--surface);
     color: var(--text);
     font-size: .9rem;
     text-align: center;
+    -moz-appearance: textfield;
 }
 
-#video-count:focus {
-    outline: none;
-    border-color: var(--accent);
-}
+#video-count:focus { outline: none; }
+#video-count::-webkit-outer-spin-button,
+#video-count::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 
 /* Stereo mode toggle */
 .stereo-toggle-label {

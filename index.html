@@ -22,7 +22,11 @@
                 <div class="form-options-row">
                     <div class="count-row" id="count-row">
                         <label for="video-count">Videos per set</label>
-                        <input type="number" id="video-count" min="2" max="8" value="5">
+                        <div class="count-stepper">
+                            <button type="button" class="stepper-btn" id="count-dec">&#8722;</button>
+                            <input type="number" id="video-count" min="2" max="16" value="5">
+                            <button type="button" class="stepper-btn" id="count-inc">+</button>
+                        </div>
                     </div>
                     <label class="stereo-toggle-label">
                         <input type="checkbox" id="stereo-mode">

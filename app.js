@@ -47,6 +47,16 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('count-row').hidden = e.target.checked;
     });
 
+    const countInput = document.getElementById('video-count');
+    document.getElementById('count-dec').addEventListener('click', () => {
+        const v = parseInt(countInput.value, 10);
+        if (v > 2) countInput.value = v - 1;
+    });
+    document.getElementById('count-inc').addEventListener('click', () => {
+        const v = parseInt(countInput.value, 10);
+        if (v < 16) countInput.value = v + 1;
+    });
+
     const bar = document.getElementById('scrub-bar');
     bar.addEventListener('pointerdown', () => { isScrubbing = true; });
     bar.addEventListener('pointerup', () => {
@@ -73,7 +83,7 @@ async function onSubmitPlaylist(e) {
     stereoMode = document.getElementById('stereo-mode').checked;
     videoCount = stereoMode
         ? 2
-        : Math.max(2, Math.min(8, parseInt(document.getElementById('video-count').value, 10) || 5));
+        : Math.max(2, Math.min(16, parseInt(document.getElementById('video-count').value, 10) || 5));
 
     showView('view-loading-playlist');
 
