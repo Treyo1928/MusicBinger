@@ -3,7 +3,7 @@ import os, time, sys
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 VIDEOS_DIR = os.path.normpath(os.path.join(SCRIPT_DIR, '..', 'videos'))
-MAX_AGE = 10 * 60  # 10 minutes
+MAX_AGE = 5 * 60  # 5 minutes
 
 print("Content-Type: text/plain")
 print("Access-Control-Allow-Origin: *")

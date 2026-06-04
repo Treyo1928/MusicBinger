@@ -9,6 +9,13 @@ let currentGroup = null;
 let videoCount = 5;
 let baseIndex = 0;
 
+let stereoMode = false;
+let allTracks = [];
+let stereoCustomL = null;
+let stereoCustomR = null;
+let audioCtx = null;
+let panners = [];
+
 // ── Utilities ─────────────────────────────────────────────────────────────────
 
 function showView(id) {
@@ -36,6 +43,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     document.getElementById('playlist-form').addEventListener('submit', onSubmitPlaylist);
 
+    document.getElementById('stereo-mode').addEventListener('change', e => {
+        document.getElementById('count-row').hidden = e.target.checked;
+    });
+
     const bar = document.getElementById('scrub-bar');
     bar.addEventListener('pointerdown', () => { isScrubbing = true; });
     bar.addEventListener('pointerup', () => {
@@ -59,7 +70,10 @@ async function onSubmitPlaylist(e) {
     const errEl = document.getElementById('setup-error');
     errEl.hidden = true;
 
-    videoCount = Math.max(2, Math.min(8, parseInt(document.getElementById('video-count').value, 10) || 5));
+    stereoMode = document.getElementById('stereo-mode').checked;
+    videoCount = stereoMode
+        ? 2
+        : Math.max(2, Math.min(8, parseInt(document.getElementById('video-count').value, 10) || 5));
 
     showView('view-loading-playlist');
 
@@ -72,6 +86,7 @@ async function onSubmitPlaylist(e) {
             throw new Error(`Playlist needs at least ${videoCount} videos (found ${Array.isArray(data) ? data.length : 0})`);
         }
 
+        allTracks = data;
         currentGroups = groupBySimilarLength(data, videoCount);
         if (currentGroups.length === 0) {
             throw new Error('Not enough videos with duration info to form a set');
@@ -105,7 +120,23 @@ function renderSets(groups) {
     grid.innerHTML = '';
     const n = groups[0].length;
     document.getElementById('sets-subtitle').textContent =
-        `${groups.length} set${groups.length !== 1 ? 's' : ''} of ${n}`;
+        `${groups.length} suggested set${groups.length !== 1 ? 's' : ''} of ${n}`;
+
+    if (stereoMode) {
+        const customCard = document.createElement('div');
+        customCard.className = 'set-card';
+        customCard.innerHTML = `
+            <div class="set-card-header">
+                <span class="set-number">Custom</span>
+                <span class="set-dur-range">Pick any two</span>
+            </div>
+            <p style="font-size:.83rem;color:var(--muted);margin-top:.25rem">
+                Choose any L and R track from the full playlist
+            </p>
+        `;
+        customCard.addEventListener('click', showStereoPicker);
+        grid.appendChild(customCard);
+    }
 
     groups.forEach((group, i) => {
         const minDur = Math.min(...group.map(v => v.duration));
@@ -115,7 +146,7 @@ function renderSets(groups) {
         card.className = 'set-card';
         card.innerHTML = `
             <div class="set-card-header">
-                <span class="set-number">Set ${i + 1}</span>
+                <span class="set-number">${stereoMode ? 'Pair' : 'Set'} ${i + 1}</span>
                 <span class="set-dur-range">${fmt(minDur)} – ${fmt(maxDur)}</span>
             </div>
             <div class="set-thumbs">
@@ -124,7 +155,7 @@ function renderSets(groups) {
                 ).join('')}
             </div>
             <ul class="set-titles">
-                ${group.map(v => `<li>${esc(v.title)}</li>`).join('')}
+                ${group.map((v, j) => `<li>${stereoMode ? (j === 0 ? '🟢 L — ' : '🔴 R — ') : ''}${esc(v.title)}</li>`).join('')}
             </ul>
         `;
         card.addEventListener('click', () => launchSet(group));
@@ -132,12 +163,69 @@ function renderSets(groups) {
     });
 }
 
+// ── Stereo custom picker ──────────────────────────────────────────────────────
+
+function showStereoPicker() {
+    stereoCustomL = null;
+    stereoCustomR = null;
+
+    const list = document.getElementById('stereo-track-list');
+    list.innerHTML = '';
+
+    allTracks.forEach((track, i) => {
+        const item = document.createElement('div');
+        item.className = 'stereo-track-item';
+        item.id = `stereo-track-${i}`;
+        item.innerHTML = `
+            <img src="${esc(track.thumbnail)}" alt="" onerror="this.style.visibility='hidden'">
+            <span class="stereo-track-title">${esc(track.title)}</span>
+            <span class="stereo-track-dur">${fmt(track.duration)}</span>
+            <button class="stereo-lr-btn l-btn" onclick="assignStereo(${i},'L')">L</button>
+            <button class="stereo-lr-btn r-btn" onclick="assignStereo(${i},'R')">R</button>
+        `;
+        list.appendChild(item);
+    });
+
+    updateStereoPickerUI();
+    showView('view-stereo-picker');
+}
+
+function assignStereo(idx, side) {
+    if (side === 'L') {
+        stereoCustomL = stereoCustomL === idx ? null : idx;
+        if (stereoCustomL === stereoCustomR) stereoCustomR = null;
+    } else {
+        stereoCustomR = stereoCustomR === idx ? null : idx;
+        if (stereoCustomR === stereoCustomL) stereoCustomL = null;
+    }
+    updateStereoPickerUI();
+}
+
+function updateStereoPickerUI() {
+    allTracks.forEach((_, i) => {
+        const item = document.getElementById(`stereo-track-${i}`);
+        if (!item) return;
+        item.classList.toggle('selected-l', i === stereoCustomL);
+        item.classList.toggle('selected-r', i === stereoCustomR);
+    });
+    document.getElementById('stereo-launch-btn').hidden =
+        stereoCustomL === null || stereoCustomR === null;
+}
+
+function launchStereoPair() {
+    launchSet([allTracks[stereoCustomL], allTracks[stereoCustomR]]);
+}
+
 // ── Video loading & player ────────────────────────────────────────────────────
 
 async function launchSet(group) {
     currentGroup = group;
     baseIndex = 0;
+    panners = [];
     showView('view-loading-videos');
+
+    // Prune before downloading new videos
+    fetch('cgi-bin/prune.py').catch(() => {});
 
     const barsEl = document.getElementById('video-loading-bars');
     barsEl.innerHTML = '';
@@ -226,6 +314,8 @@ function buildPlayer(group, urls) {
         players.push(vid);
     });
 
+    document.getElementById('stereo-controls').hidden = !stereoMode;
+
     setBase(0);
 
     players[0].addEventListener('timeupdate', updateScrub);
@@ -250,9 +340,11 @@ function setBase(idx) {
 
         const badge = document.getElementById(`speed-${i}`);
         badge.classList.toggle('is-base', i === idx);
+
+        const channel = stereoMode ? (i === 0 ? 'L  ' : 'R  ') : '';
         badge.textContent = i === idx
-            ? `1.00× base`
-            : `${speed.toFixed(2)}×`;
+            ? `${channel}1.00× base`
+            : `${channel}${speed.toFixed(2)}×`;
     });
 }
 
@@ -263,10 +355,40 @@ function updateScrub() {
     document.getElementById('time-current').textContent = fmt(players[0].currentTime);
 }
 
+// ── Stereo audio panning ──────────────────────────────────────────────────────
+
+function setupStereoPanning() {
+    if (!audioCtx) audioCtx = new AudioContext();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+
+    players.forEach((v, i) => {
+        if (panners[i]) return;
+        const source = audioCtx.createMediaElementSource(v);
+        const panner = audioCtx.createStereoPanner();
+        panner.pan.value = i === 0 ? -1 : 1;
+        source.connect(panner);
+        panner.connect(audioCtx.destination);
+        panners[i] = panner;
+    });
+}
+
+function swapStereo() {
+    panners.forEach(p => { if (p) p.pan.value *= -1; });
+    // Swap L/R labels on badges
+    const b0 = document.getElementById('speed-0');
+    const b1 = document.getElementById('speed-1');
+    if (b0 && b1) {
+        const swap = t => t.startsWith('L') ? 'R' + t.slice(1) : 'L' + t.slice(1);
+        b0.textContent = swap(b0.textContent);
+        b1.textContent = swap(b1.textContent);
+    }
+}
+
 // ── Player controls ───────────────────────────────────────────────────────────
 
 function playAll() {
     if (!players.length) return;
+    if (stereoMode) setupStereoPanning();
     requestAnimationFrame(() => {
         players.forEach(v => v.play().catch(() => {}));
     });

@@ -19,9 +19,16 @@
                         placeholder="https://youtube.com/playlist?list=..." required>
                     <button type="submit">Let&rsquo;s Go</button>
                 </div>
-                <div class="count-row">
-                    <label for="video-count">Videos per set</label>
-                    <input type="number" id="video-count" min="2" max="8" value="5">
+                <div class="form-options-row">
+                    <div class="count-row" id="count-row">
+                        <label for="video-count">Videos per set</label>
+                        <input type="number" id="video-count" min="2" max="8" value="5">
+                    </div>
+                    <label class="stereo-toggle-label">
+                        <input type="checkbox" id="stereo-mode">
+                        <span class="toggle-pill"></span>
+                        <span>Stereo Mode</span>
+                    </label>
                 </div>
             </form>
             <p id="setup-error" class="error-msg" hidden></p>
@@ -48,10 +55,28 @@
         <div id="sets-grid" class="sets-grid"></div>
     </div>
 
+    <!-- Stereo custom picker -->
+    <div id="view-stereo-picker" class="view">
+        <div class="sets-header">
+            <button class="ghost-btn" onclick="showView('view-sets')">&#8592; Back</button>
+            <div>
+                <h2>Custom Stereo Pair</h2>
+                <p class="muted">Assign one track to each ear</p>
+            </div>
+            <button id="stereo-launch-btn" class="stereo-launch-btn" hidden onclick="launchStereoPair()">Launch &#8594;</button>
+        </div>
+        <div id="stereo-legend" class="stereo-legend">
+            <span class="stereo-l-chip">L Left</span>
+            <span class="stereo-r-chip">R Right</span>
+            <span class="muted">Click buttons to assign</span>
+        </div>
+        <div id="stereo-track-list" class="stereo-track-list"></div>
+    </div>
+
     <!-- Loading: video processing -->
     <div id="view-loading-videos" class="view">
         <div class="loading-container">
-            <h2>Preparing your chaos&hellip;</h2>
+            <h2>Processing your files&hellip;</h2>
             <p class="muted">Downloading each video</p>
             <div id="video-loading-bars" class="video-loading-bars"></div>
             <p id="loading-videos-error" class="error-msg" hidden></p>
@@ -62,6 +87,9 @@
     <div id="view-player" class="view">
         <div class="player-header">
             <button class="ghost-btn" id="player-back-btn">&#8592; Back</button>
+            <div id="stereo-controls" class="stereo-controls" hidden>
+                <button class="ghost-btn" onclick="swapStereo()">&#8644; Swap L/R</button>
+            </div>
             <div class="controls">
                 <button id="btn-play" onclick="playAll()">&#9654; Play All</button>
                 <button id="btn-pause" onclick="pauseAll()" style="display:none">&#9646;&#9646; Pause</button>

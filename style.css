@@ -65,10 +65,17 @@ h1 {
     gap: .5rem;
 }
 
-.count-row {
+.form-options-row {
     display: flex;
     align-items: center;
     justify-content: center;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+}
+
+.count-row {
+    display: flex;
+    align-items: center;
     gap: .6rem;
     color: var(--muted);
     font-size: .9rem;
@@ -90,6 +97,49 @@ h1 {
 #video-count:focus {
     outline: none;
     border-color: var(--accent);
+}
+
+/* Stereo mode toggle */
+.stereo-toggle-label {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    cursor: pointer;
+    color: var(--muted);
+    font-size: .9rem;
+    user-select: none;
+}
+
+.stereo-toggle-label input { display: none; }
+
+.toggle-pill {
+    width: 36px;
+    height: 20px;
+    background: var(--border);
+    border-radius: 10px;
+    position: relative;
+    transition: background .15s;
+    flex-shrink: 0;
+}
+
+.toggle-pill::after {
+    content: '';
+    position: absolute;
+    left: 3px;
+    top: 3px;
+    width: 14px;
+    height: 14px;
+    background: #fff;
+    border-radius: 50%;
+    transition: transform .15s;
+}
+
+.stereo-toggle-label input:checked ~ .toggle-pill {
+    background: var(--accent);
+}
+
+.stereo-toggle-label input:checked ~ .toggle-pill::after {
+    transform: translateX(16px);
 }
 
 #playlist-url {
@@ -307,6 +357,101 @@ button:active { opacity: .75; }
     white-space: nowrap;
 }
 
+/* ── Stereo custom picker ────────────────────────────────── */
+
+#view-stereo-picker {
+    flex-direction: column;
+    padding: 1.25rem;
+    gap: 1rem;
+    overflow: hidden;
+}
+
+.stereo-legend {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    font-size: .82rem;
+    padding: 0 .25rem;
+}
+
+.stereo-l-chip, .stereo-r-chip {
+    padding: .2rem .55rem;
+    border-radius: 4px;
+    font-weight: 700;
+    font-size: .75rem;
+}
+
+.stereo-l-chip { background: rgba(63,168,118,.2); color: var(--green); border: 1px solid var(--green); }
+.stereo-r-chip { background: rgba(230,53,53,.2); color: var(--accent); border: 1px solid var(--accent); }
+
+.stereo-launch-btn {
+    margin-left: auto;
+    padding: .5rem 1rem;
+    font-size: .88rem;
+}
+
+.stereo-track-list {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.stereo-track-item {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    padding: .5rem .6rem;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    transition: background .1s, border-color .1s;
+}
+
+.stereo-track-item:hover { background: var(--surface); }
+
+.stereo-track-item img {
+    width: 48px;
+    height: 27px;
+    object-fit: cover;
+    border-radius: 3px;
+    flex-shrink: 0;
+}
+
+.stereo-track-title {
+    flex: 1;
+    font-size: .85rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.stereo-track-dur {
+    font-size: .78rem;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
+}
+
+.stereo-lr-btn {
+    padding: .25rem .6rem;
+    font-size: .75rem;
+    font-weight: 800;
+    border-radius: 5px;
+    flex-shrink: 0;
+    background: var(--surface2);
+    color: var(--muted);
+    border: 1px solid var(--border);
+}
+
+.stereo-lr-btn:hover { background: var(--border); color: var(--text); }
+
+.stereo-track-item.selected-l { border-color: var(--green); background: rgba(63,168,118,.06); }
+.stereo-track-item.selected-r { border-color: var(--accent); background: rgba(230,53,53,.06); }
+
+.stereo-track-item.selected-l .l-btn { background: var(--green); color: #000; border-color: var(--green); }
+.stereo-track-item.selected-r .r-btn { background: var(--accent); color: #fff; border-color: var(--accent); }
+
 /* ── Player ──────────────────────────────────────────────── */
 
 #view-player {
@@ -323,6 +468,13 @@ button:active { opacity: .75; }
     border-bottom: 1px solid var(--border);
     flex-shrink: 0;
 }
+
+.stereo-controls {
+    display: flex;
+    gap: .5rem;
+}
+
+.stereo-controls button { padding: .5rem .85rem; font-size: .82rem; }
 
 .controls {
     display: flex;
